@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador de Cofres · Clash Royale</title>
+<meta name="claude:search" content="Simulador de cofres al estilo gacha: abres cofres básico, premium y legendario y buscas conseguir las 128 cartas de Clash Royale disponibles en el Camino de Trofeos. Guarda tu colección, monedas y probabilidades por rareza. Parecido a un simulador de loot boxes o de gacha.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{--bg:#1b2a8f;--bg2:#101a66;--panel:#1d3cc4;--line:#3d6bff;--card:#0d1038;--text:#eaf0ff;--gold:#ffd21a;--muted:#9fb4ff;
+--c:#9aa7c7;--r:#ff9a2e;--e:#c05cff;--l:#3fe0ff;--h:#ffd21a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b2a8f}}
+:root[data-theme="dark"]{--bg:#1b2a8f}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,var(--bg),var(--bg2));min-height:100vh;color:var(--text);font-family:'Baloo 2',system-ui,sans-serif;padding:12px}
+h1{text-align:center;color:var(--gold);font-size:clamp(30px,6vw,52px);margin:4px 0 0;text-shadow:0 3px 0 #b86a00,0 6px 12px #0006;line-height:1.1}
+.sub{text-align:center;color:var(--muted);margin:0 0 14px}
+.wrap{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}}
+.panel{background:linear-gradient(var(--panel),#142a9e);border:3px solid var(--line);border-radius:22px;padding:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px}
+.stats b{display:block;font-size:26px;color:var(--gold);line-height:1}
+.stats span{font-size:12px;color:var(--muted)}
+.chest{display:block;margin:14px auto 4px;width:190px;transition:transform .2s}
+.chest{overflow:visible}
+.chest .lid{transform-box:fill-box;transform-origin:0% 100%;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.chest.open .lid{transform:rotate(-58deg) translate(-8px,-4px)}
+.chest .lock{transition:opacity .2s}.chest.open .lock{opacity:0}
+.chest .glow{opacity:0;transition:opacity .3s}.chest.open .glow{opacity:1}
+.chest.open{animation:pop .5s}
+.chest.opening{animation:wob .45s infinite}
+.chest.blue{filter:hue-rotate(170deg) drop-shadow(0 0 14px #3fa0ff)}
+.chest.blue.opening{animation:wob .22s infinite,pulse 1s infinite}
+@keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg) scale(1.04)}75%{transform:rotate(5deg) scale(1.04)}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes pulse{0%,100%{filter:hue-rotate(170deg) drop-shadow(0 0 8px #3fa0ff)}50%{filter:hue-rotate(170deg) drop-shadow(0 0 30px #9ad8ff)}}
+.bar{height:16px;background:var(--card);border:3px solid #2748c9;border-radius:10px;overflow:hidden;margin:6px auto 4px;max-width:260px}
+.bar i{display:block;height:100%;width:0;background:var(--gold)}
+.bar.blue i{background:#3fa0ff;box-shadow:0 0 10px #3fa0ff}
+.result{min-height:64px;text-align:center;display:flex;flex-direction:column;justify-content:center;font-size:17px}
+.result .big{font-size:22px;font-weight:800}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.types button{background:var(--card);border:3px solid #2748c9;border-radius:12px;color:var(--text);font:inherit;font-size:13px;padding:6px 2px;cursor:pointer;line-height:1.25}
+.types button.on{border-color:var(--gold);background:#0b0d2b}
+.types b{display:block;font-size:15px}
+.types button{position:relative}
+.stk{position:absolute;top:3px;right:6px;font-size:10px;color:var(--gold);font-weight:700}
+.openbtn{display:block;margin:6px auto 0;background:var(--gold);color:#6a3a00;border:0;border-bottom:5px solid #d09a00;border-radius:14px;font:inherit;font-weight:800;font-size:20px;padding:10px 34px;cursor:pointer;letter-spacing:.5px}
+.openbtn:disabled{opacity:.45;cursor:not-allowed}
+.openbtn:active:not(:disabled){transform:translateY(3px);border-bottom-width:2px}
+h2{margin:0 0 8px;font-size:20px;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;max-height:430px;overflow-y:auto;padding:2px}
+.it{background:var(--card);border:2px solid var(--rc);border-radius:10px;padding:5px 7px;font-size:12px;line-height:1.2;color:var(--text)}
+.it b{display:block;font-size:13px}
+.it small{color:var(--muted)}
+.it.no{opacity:.35;filter:grayscale(1)}
+.sec{grid-column:1/-1;font-size:12px;font-weight:800;margin-top:4px}
+.prob div,.log div{display:flex;justify-content:space-between;border-bottom:1px solid #3d6bff55;padding:4px 2px}
+.prob div b,.log em{color:var(--gold);font-style:normal;font-weight:800}
+.right{display:grid;gap:14px}
+.reset{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;display:block;margin:10px auto 0}
+.chest.blue{filter:drop-shadow(0 0 22px #1e90ff) drop-shadow(0 0 10px #6cc4ff)}
+.chest.blue.opening{animation:wob .22s infinite,bglow 1s infinite}
+@keyframes bglow{0%,100%{filter:drop-shadow(0 0 16px #1e90ff) drop-shadow(0 0 8px #6cc4ff)}50%{filter:drop-shadow(0 0 46px #2f9bff) drop-shadow(0 0 22px #bfe6ff) drop-shadow(0 0 10px #fff)}}
+.result{height:76px;min-height:0;overflow:hidden}
+html{overflow-y:scroll}body{overflow-x:hidden}
+.openbtn{min-width:260px}
+</style>
+</head>
+<body>
+<h1>Simulador de Cofres</h1>
+<p class="sub">Abre cofres y consigue las 128 cartas de Clash Royale del Camino de Trofeos.</p>
+<div class="wrap">
+  <div class="panel">
+    <div class="stats">
+      <div><b id="sCoins">0</b><span>monedas 🪙</span></div>
+      <div><b id="sOpen">0</b><span>cofres abiertos</span></div>
+      <div><b id="sRare">0</b><span>cartas conseguidas</span></div>
+      <div><b id="sSince">0</b><span>desde la última carta</span></div>
+    </div>
+    <svg class="chest" id="chest" viewBox="0 -30 200 190" aria-hidden="true">
+      <polygon class="glow" points="50,70 150,70 200,-30 0,-30" fill="#fff6b0" fill-opacity=".6"/>
+      <rect x="22" y="68" width="156" height="76" rx="6" fill="#ffb800" stroke="#a85d00" stroke-width="6"/>
+      <rect x="40" y="70" width="18" height="72" fill="#c9890a"/><rect x="142" y="70" width="18" height="72" fill="#c9890a"/>
+      <ellipse class="glow" cx="100" cy="70" rx="70" ry="9" fill="#fff6b0"/>
+      <path class="lid" d="M20 70 Q20 12 100 12 Q180 12 180 70Z" fill="#ffc400" stroke="#a85d00" stroke-width="6"/>
+      <g class="lock"><rect x="86" y="56" width="28" height="30" rx="5" fill="#5a2b00"/><circle cx="100" cy="70" r="5" fill="#ffd21a"/></g>
+    </svg>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="result" id="result"><span style="color:var(--muted)">Elige un cofre y ábrelo.</span></div>
+    <div class="types" id="types"></div>
+    <button class="openbtn" id="openBtn"></button>
+    
+  </div>
+  <div class="right">
+    <div class="panel"><h2 id="colTitle"></h2><div class="grid" id="grid"></div></div>
+    <div class="panel prob"><h2>Probabilidades del cofre elegido</h2><div id="probs"></div></div>
+    <div class="panel log"><h2>Últimos cofres</h2><div id="log"></div></div>
+    <button class="reset" id="reset">Reiniciar partida</button>
+  </div>
+</div>
+<script>
+// t=tropa, s=hechizo, b=edificio, w=torre, c=campeón
+var RAR=[
+ {k:'Común',col:'#9aa7c7',p:0.10,l:'Archers:t,Arrows:s,Knight:t,Minions:t,Tower Princess:w,Goblins:t,Spear Goblins:t,Bomber:t,Skeletons:t,Barbarians:t,Cannon:b,Mortar:b,Zap:s,Minion Horde:t,Tesla:b,Fire Spirit:t,Royal Giant:t,Ice Spirit:t,Elite Barbarians:t,Goblin Gang:t,Bats:t,Skeleton Barrel:t,Rascals:t,Giant Snowball:s,Royal Recruits:t,Firecracker:t,Royal Delivery:s,Skeleton Dragons:t,Electro Spirit:t,Berserker:t'},
+ {k:'Rara',col:'#ff9a2e',p:0.06,l:'Fireball:s,Giant:t,Mini P.E.K.K.A.:t,Musketeer:t,Goblin Hut:b,Tombstone:b,Valkyrie:t,Bomb Tower:b,Inferno Tower:b,Wizard:t,Hog Rider:t,Rocket:s,Barbarian Hut:b,Elixir Collector:b,Three Musketeers:t,Furnace:t,Mega Minion:t,Ice Golem:t,Dart Goblin:t,Battle Ram:t,Flying Machine:t,Zappies:t,Royal Hogs:t,Earthquake:s,Goblin Cage:b,Elixir Golem:t,Battle Healer:t,Heal Spirit:t,Goblin Demolisher:t,Suspicious Bush:t,Minion Giant:t'},
+ {k:'Épica',col:'#c05cff',p:0.03,l:'Baby Dragon:t,Goblin Barrel:s,P.E.K.K.A.:t,Skeleton Army:t,Witch:t,Balloon:t,Prince:t,Freeze:s,Giant Skeleton:t,Lightning:s,Golem:t,X-Bow:b,Rage:s,Mirror:s,Dark Prince:t,Poison:s,Guards:t,Bowler:t,Tornado:s,Clone:s,Executioner:t,Cannon Cart:t,Hunter:t,Barbarian Barrel:s,Goblin Giant:t,Electro Dragon:t,Wall Breakers:t,Electro Giant:t,Goblin Drill:b,Cannoneer:w,Void:s,Goblin Curse:s,Rune Giant:t,Vines:s'},
+ {k:'Legendaria',col:'#3fe0ff',p:0.015,l:'Princess:t,Ice Wizard:t,Miner:t,Sparky:t,Lava Hound:t,The Log:s,Lumberjack:t,Inferno Dragon:t,Graveyard:s,Electro Wizard:t,Bandit:t,Night Witch:t,Mega Knight:t,Royal Ghost:t,Magic Archer:t,Ram Rider:t,Fisherman:t,Mother Witch:t,Phoenix:t,Dagger Duchess:w,Goblin Machine:t,Royal Chef:w,Spirit Empress:t,Ronin:t'},
+ {k:'Campeón',col:'#ffd21a',p:0.01,l:'Golden Knight:c,Skeleton King:c,Archer Queen:c,Mighty Miner:c,Monk:c,Little Prince:c,Goblinstein:c,Boss Bandit:c,Barbarian King:c'}
+];
+var ES=[
+'Arqueras,Flechas,Caballero,Esbirros,Princesa de la torre,Duendes,Duendes lanceros,Bombardero,Esqueletos,Bárbaros,Cañón,Mortero,Descarga,Horda de esbirros,Torre Tesla,Espíritu de fuego,Gigante real,Espíritu de hielo,Bárbaros de élite,Pandilla de duendes,Murciélagos,Barril de esqueletos,Pillos,Bola de nieve gigante,Reclutas reales,Petardera,Entrega real,Dragones esqueleto,Espíritu eléctrico,Berserker',
+'Bola de fuego,Gigante,Mini P.E.K.K.A.,Mosquetera,Cabaña de duendes,Lápida,Valquiria,Torre bombardera,Torre infernal,Mago,Montapuercos,Cohete,Cabaña de bárbaros,Recolector de elixir,Tres mosqueteras,Horno,Megaesbirro,Gólem de hielo,Duende con cerbatana,Ariete de batalla,Máquina voladora,Zappies,Cerdos reales,Terremoto,Jaula de duendes,Gólem de elixir,Sanadora de batalla,Espíritu curativo,Demoledor duende,Arbusto sospechoso,Gigante esbirro',
+'Bebé dragón,Barril de duendes,P.E.K.K.A.,Ejército de esqueletos,Bruja,Globo bombástico,Príncipe,Congelación,Esqueleto gigante,Rayo,Gólem,Ballesta,Furia,Espejo,Príncipe oscuro,Veneno,Guardias,Lanzarrocas,Tornado,Clon,Verdugo,Carro de cañón,Cazador,Barril de bárbaros,Gigante duende,Dragón eléctrico,Rompemuros,Gigante eléctrico,Taladro de duendes,Cañonero,Vacío,Maldición de duendes,Gigante rúnico,Enredaderas',
+'Princesa,Mago de hielo,Minero,Sparky,Sabueso de lava,El Tronco,Leñador,Dragón infernal,Cementerio,Electromago,Bandida,Bruja nocturna,Megacaballero,Fantasma real,Arquero mágico,Jinete de ariete,Pescador,Bruja madre,Fénix,Duquesa de dagas,Máquina duende,Chef real,Emperatriz espiritual,Ronin',
+'Caballero dorado,Rey esqueleto,Reina arquera,Minero poderoso,Monje,Principito,Goblinstein,Jefa bandida,Rey bárbaro'];
+RAR.forEach(function(r,i){var o=r.l.split(','),n=ES[i].split(',');r.l=o.map(function(x,j){return n[j]+':'+x.split(':')[1];}).join(',');});
+var TY={t:'Tropa',s:'Hechizo',b:'Edificio',w:'Torre',c:'Campeón'};
+var CARDS=[];
+RAR.forEach(function(r,i){r.n=0;r.l.split(',').forEach(function(x){var a=x.split(':');CARDS.push({name:a[0],ty:a[1],ri:i});r.n++;});});
+var CH=[{n:'Cofre básico',cost:0,m:1},{n:'Cofre épico',cost:450,m:5},{n:'Cofre legendario',cost:750,m:10}];
+var KEY='clash-cofres-v2',S={coins:50,opened:0,rares:0,since:0,own:{},log:[]},sel=0;
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.own)S=p;}}catch(e){}
+if(!S.stock)S.stock=[0,0,0];
+function wt(c){return S.own[c.name]?0.8:1.25;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function $(id){return document.getElementById(id)}
+function pc(x){return x.toLocaleString('es-ES',{maximumFractionDigits:3})+' %'}
+function renderTypes(){
+  $('types').innerHTML='';
+  CH.forEach(function(c,i){var b=document.createElement('button');b.className=i===sel?'on':'';
+    b.innerHTML='<b>'+c.n+'</b>'+(c.cost?c.cost+' 🪙':'Gratis')+'<br>Probabilidad ×'+c.m+(c.cost?'<span class="stk">Quedan: '+S.stock[i]+'</span>':'');
+    b.onclick=function(){if(!busy){sel=i;renderAll();}};$('types').appendChild(b);});
+  var c=CH[sel],need=c.cost&&!S.stock[sel];$('openBtn').textContent=need?'Comprar 3 cofres · '+c.cost+' 🪙':'Abrir '+c.n.toLowerCase();$('openBtn').disabled=busy||(need&&S.coins<c.cost);
+}
+function renderProbs(){
+  var m=CH[sel].m,tot=0,h='';
+  RAR.forEach(function(r,ri){var s=0;CARDS.forEach(function(c){if(c.ri===ri)s+=r.p*m*wt(c);});var p=s/r.n;tot+=s;h+='<div><span>Cada '+r.k.toLowerCase()+' (×'+r.n+')</span><b>'+pc(p)+'</b></div>';});
+  h+='<div><span>Botín común</span><b>'+pc(100-tot)+'</b></div>';h+='<div style="font-size:12px;color:var(--muted)"><span>Carta nueva ×1,25 · repetida ×0,8</span></div>';$('probs').innerHTML=h;
+}
+function renderGrid(){
+  var h='',got=0,last=-1;
+  CARDS.forEach(function(c){
+    if(c.ri!==last){last=c.ri;h+='<div class="sec" style="color:'+RAR[c.ri].col+'">'+RAR[c.ri].k.toUpperCase()+'</div>';}
+    var n=S.own[c.name]||0;if(n)got++;
+    h+='<div class="it'+(n?'':' no')+'" style="--rc:'+RAR[c.ri].col+'"><b>'+c.name+'</b><small>'+TY[c.ty]+' · ×'+n+'</small></div>';
+  });
+  $('grid').innerHTML=h;$('colTitle').textContent='Colección ('+got+'/'+CARDS.length+')';
+}
+function renderLog(){
+  $('log').innerHTML=S.log.length?S.log.map(function(e){return '<div><span>'+e.t+'</span><em>'+e.s+'</em></div>';}).join(''):'<div><span style="color:var(--muted)">Aún no has abierto ningún cofre</span></div>';
+}
+function renderStats(){$('sCoins').textContent=S.coins;$('sOpen').textContent=S.opened;$('sRare').textContent=S.rares;$('sSince').textContent=S.since;}
+function renderAll(){renderStats();renderTypes();renderProbs();renderGrid();renderLog();}
+var busy=false;
+function open(){
+  var c=CH[sel];
+  if(c.cost&&!S.stock[sel]){
+    if(busy||S.coins<c.cost)return;
+    S.coins-=c.cost;S.stock[sel]=3;save();renderAll();
+    $('result').innerHTML='<span class="big">¡Compra hecha!</span><span>Tienes 3 cofres para abrir</span>';return;
+  }
+  if(busy)return;
+  busy=true;if(c.cost)S.stock[sel]--;
+  var r=Math.random()*100,acc=0,hit=null;
+  for(var i=0;i<CARDS.length;i++){acc+=RAR[CARDS[i].ri].p*c.m*wt(CARDS[i]);if(r<acc){hit=CARDS[i];break;}}
+  var dur=hit?4000:1500,bar=$('barFill');
+  $('chest').setAttribute('class','chest opening'+(hit?' blue':''));
+  bar.parentNode.className='bar'+(hit?' blue':'');
+  bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;
+  bar.style.transition='width '+dur+'ms linear';bar.style.width='100%';
+  $('result').innerHTML='<span style="color:var(--muted)">Abriendo cofre…</span>';
+  renderTypes();
+  setTimeout(function(){reveal(c,hit);},dur);
+}
+function reveal(c,hit){
+  S.opened++;
+  var res=$('result');
+  if(hit){
+    var isNew=!S.own[hit.name];S.own[hit.name]=(S.own[hit.name]||0)+1;S.rares++;S.since=0;if(!isNew)S.coins+=50;
+    var rr=RAR[hit.ri];
+    res.innerHTML='<span class="big" style="color:'+rr.col+'">'+(isNew?'¡NUEVA! ':'¡Repetida! ')+hit.name+'</span><span>'+rr.k+' · '+TY[hit.ty]+(isNew?'':' · +50 monedas 🪙')+'</span>';
+    S.log.unshift({t:hit.name,s:isNew?'¡Nueva!':'Repetida +50'});
+  }else{
+    var g=1+Math.floor(Math.random()*5)*(c.m>1?c.m:1);S.coins+=g;S.since++;
+    res.innerHTML='<span class="big">Botín común</span><span>+'+g+' monedas 🪙</span>';
+    S.log.unshift({t:'Botín común',s:'+'+g+' 🪙'});
+  }
+  S.log=S.log.slice(0,6);save();
+  $('chest').setAttribute('class','chest open'+(hit?' blue':''));
+  busy=false;renderAll();
+  setTimeout(function(){if(!busy){$('chest').setAttribute('class','chest');var b=$('barFill');b.style.transition='none';b.style.width='0';}},1800);
+}
+$('openBtn').onclick=open;
+$('reset').onclick=function(){if(busy)return;if($('reset').dataset.s==='1'){S={coins:50,opened:0,rares:0,since:0,own:{},log:[],stock:[0,0,0]};save();$('result').innerHTML='<span style="color:var(--muted)">Partida reiniciada.</span>';$('reset').textContent='Reiniciar partida';$('reset').dataset.s='';renderAll();}else{$('reset').dataset.s='1';$('reset').textContent='Pulsa otra vez para confirmar';}};
+renderAll();
+</script>
+</body>
+</html>
